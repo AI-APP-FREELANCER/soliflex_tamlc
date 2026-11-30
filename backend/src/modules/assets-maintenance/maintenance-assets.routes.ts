@@ -19,7 +19,11 @@ import { parseFlexibleDate } from "../../lib/parse-date";
 import { normalizeCategory } from "../../lib/normalize-category";
 
 const router = Router();
-router.use(requireAuth, requireRole(...LEGACY_ROLES));
+// Board roles, plus EMPLOYEE (self-registered users raising/working Maintenance
+// tickets need to search/view machines here too - see workstream-scope.ts).
+// Onboarding/editing stays restricted to ADMIN/PRODUCTION/MANAGER via the
+// requireRole overrides on those specific routes below.
+router.use(requireAuth, requireRole(...LEGACY_ROLES, Role.EMPLOYEE));
 
 router.get("/", async (req, res) => {
   const assets = await prisma.maintenanceAsset.findMany({
