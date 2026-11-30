@@ -316,18 +316,27 @@ export interface HelpdeskDashboardStats {
   overdueCount: number;
   missingDeadlineCount: number;
   perEngineerWorkload: { engineerId: string; name: string; open: number; inProgress: number; overdue: number }[];
+  byDepartment: { department: string; count: number }[];
+  byAsset: { assetId: string; itemCode: string; name: string; count: number }[];
+  topRaisers: { userId: string; name: string; count: number }[];
 }
 
 export async function getHelpdeskDashboardStats(filter: DateRangeQuery): Promise<HelpdeskDashboardStats> {
   const createdAtRange = resolveDateRange(filter);
   const where = createdAtRange ? { createdAt: createdAtRange } : {};
 
-  const [byStatus, total, overdueCount, missingDeadlineCount, engineers] = await Promise.all([
+  const [byStatus, total, overdueCount, missingDeadlineCount, engineers, ticketsForBreakdown, byAssetRaw, topRaisersRaw] = await Promise.all([
     prisma.helpdeskTicket.groupBy({ by: ["status"], where, _count: true }),
     prisma.helpdeskTicket.count({ where }),
     prisma.helpdeskTicket.count({ where: { ...where, deadline: { lt: new Date() }, status: { notIn: [HelpdeskStatus.CLOSED, HelpdeskStatus.RESOLVED] } } }),
     prisma.helpdeskTicket.count({ where: { ...where, status: { in: [HelpdeskStatus.ASSIGNED, HelpdeskStatus.IN_PROGRESS] }, deadline: null } }),
     prisma.user.findMany({ where: { role: Role.IT_SUPPORT_ENGINEER, active: true } }),
+    // Department has no column on HelpdeskTicket (it lives on the raiser's User
+    // row), so it can't be grouped by directly in the DB - pull raisedBy.department
+    // for every ticket in range and tally it in JS instead.
+    prisma.helpdeskTicket.findMany({ where, select: { raisedBy: { select: { department: true } } } }),
+    prisma.helpdeskTicket.groupBy({ by: ["itAssetId"], where: { ...where, itAssetId: { not: null } }, _count: { itAssetId: true }, orderBy: { _count: { itAssetId: "desc" } } }),
+    prisma.helpdeskTicket.groupBy({ by: ["raisedById"], where, _count: { raisedById: true }, orderBy: { _count: { raisedById: "desc" } }, take: 10 }),
   ]);
 
   const perEngineerWorkload = await Promise.all(
@@ -341,11 +350,38 @@ export async function getHelpdeskDashboardStats(filter: DateRangeQuery): Promise
     })
   );
 
+  const deptCounts = new Map<string, number>();
+  for (const t of ticketsForBreakdown) {
+    const dept = t.raisedBy.department ?? "Not set";
+    deptCounts.set(dept, (deptCounts.get(dept) ?? 0) + 1);
+  }
+  const byDepartment = Array.from(deptCounts.entries())
+    .map(([department, count]) => ({ department, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const assetIds = byAssetRaw.map((r) => r.itAssetId).filter((id): id is string => id !== null);
+  const assets = assetIds.length > 0 ? await prisma.iTAsset.findMany({ where: { id: { in: assetIds } }, select: { id: true, itemCode: true, name: true } }) : [];
+  const assetById = new Map(assets.map((a) => [a.id, a]));
+  const byAsset = byAssetRaw
+    .filter((r) => r.itAssetId !== null)
+    .map((r) => {
+      const asset = assetById.get(r.itAssetId!);
+      return { assetId: r.itAssetId!, itemCode: asset?.itemCode ?? "Unknown", name: asset?.name ?? "Deleted asset", count: r._count.itAssetId };
+    });
+
+  const raiserIds = topRaisersRaw.map((r) => r.raisedById);
+  const raisers = raiserIds.length > 0 ? await prisma.user.findMany({ where: { id: { in: raiserIds } }, select: { id: true, name: true } }) : [];
+  const raiserById = new Map(raisers.map((u) => [u.id, u]));
+  const topRaisers = topRaisersRaw.map((r) => ({ userId: r.raisedById, name: raiserById.get(r.raisedById)?.name ?? "Unknown", count: r._count.raisedById }));
+
   return {
     byStatus: byStatus.map((s) => ({ status: s.status, count: s._count })),
     total,
     overdueCount,
     missingDeadlineCount,
     perEngineerWorkload,
+    byDepartment,
+    byAsset,
+    topRaisers,
   };
 }

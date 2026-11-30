@@ -16,6 +16,9 @@ import type { MachineStatus, MachineSummary, Priority, ProblemType, TicketCatego
 import { fetchITAssets } from "../assets/api";
 import { fetchPlants } from "../plants/api";
 import { fetchDepartments } from "../departments/api";
+// Only wired into this modal's IT-only (!isMaintenance) fields below - the
+// Maintenance fields are untouched.
+import { scrollFieldIntoView } from "../../lib/scrollFieldIntoView";
 
 const PROBLEM_TYPES: ProblemType[] = ["ELECTRICAL", "MECHANICAL", "PNEUMATIC", "HYDRAULIC", "OTHERS"];
 const SELECTABLE_PRIORITIES: Exclude<Priority, "CRITICAL">[] = ["LOW", "MEDIUM", "HIGH"];
@@ -156,6 +159,7 @@ export function CreateTicketModal() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as TicketCategory)}
+                onFocus={scrollFieldIntoView}
                 className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm outline-none focus:border-soliflex-orange-500"
               >
                 <option value="" disabled>
@@ -283,6 +287,7 @@ export function CreateTicketModal() {
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                onFocus={scrollFieldIntoView}
                 placeholder="Short summary of the issue"
                 className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm outline-none focus:border-soliflex-orange-500"
               />
@@ -306,6 +311,7 @@ export function CreateTicketModal() {
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as Exclude<Priority, "CRITICAL">)}
+                onFocus={scrollFieldIntoView}
                 className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
               >
                 <option value="" disabled>
@@ -334,6 +340,7 @@ export function CreateTicketModal() {
                   setAssetSearch(e.target.value);
                   setAssetId(null);
                 }}
+                onFocus={scrollFieldIntoView}
                 placeholder="Search by item code or name"
                 className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm outline-none focus:border-soliflex-orange-500"
               />

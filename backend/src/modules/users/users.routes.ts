@@ -59,15 +59,20 @@ router.get("/", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM_LEAD, Role.IT
       // Self-registered employees always scope to Maintenance but have no
       // `workstream` column value set (see workstreamScope), so they need an
       // explicit OR branch rather than a plain workstream equality check.
-      // Admin has no fixed workstream column either but is a superuser who
-      // can be assigned IT tickets directly, so the IT branch includes Admin
-      // the same way the Maintenance branch includes self-registered Employees.
+      // Admin has no fixed workstream column either but is a superuser who can
+      // be assigned IT tickets directly, so the IT branch includes Admin the
+      // same way the Maintenance branch includes self-registered Employees -
+      // EXCEPT an Admin someone has deliberately scoped to Maintenance (by
+      // setting their workstream to MAINTENANCE under Users): that Admin is
+      // "the Maintenance module's admin" and must stay out of the IT picker.
       ...(workstream
         ? {
             OR: [
               { workstream },
               ...(workstream === Workstream.MAINTENANCE ? [{ role: Role.EMPLOYEE }] : []),
-              ...(workstream === Workstream.IT ? [{ role: Role.ADMIN }] : []),
+              // Spelled out as workstream IT or unset (rather than `not: MAINTENANCE`)
+              // so a null workstream unambiguously still counts as eligible.
+              ...(workstream === Workstream.IT ? [{ role: Role.ADMIN, OR: [{ workstream: Workstream.IT }, { workstream: null }] }] : []),
             ],
           }
         : {}),

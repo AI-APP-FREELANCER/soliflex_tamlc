@@ -77,6 +77,84 @@ export default function HelpdeskDashboardPage() {
           </div>
         )}
       </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-soliflex-gray-100 bg-white p-4">
+          <h2 className="mb-3 text-sm font-bold text-soliflex-ink">By department</h2>
+          {stats.byDepartment.length === 0 ? (
+            <p className="text-sm text-soliflex-gray-400">No tickets in range.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs font-semibold uppercase text-soliflex-gray-500">
+                <tr>
+                  <th className="py-2">Department</th>
+                  <th className="py-2">Tickets</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.byDepartment.map((d) => (
+                  <tr key={d.department} className="border-t border-soliflex-gray-50">
+                    <td className="py-2 font-medium text-soliflex-ink">{d.department}</td>
+                    <td className="py-2">{d.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-soliflex-gray-100 bg-white p-4">
+          <h2 className="mb-3 text-sm font-bold text-soliflex-ink">By IT asset</h2>
+          {stats.byAsset.length === 0 ? (
+            <p className="text-sm text-soliflex-gray-400">No tickets linked to an asset in range.</p>
+          ) : (
+            <div className="max-h-72 overflow-y-auto">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-white text-left text-xs font-semibold uppercase text-soliflex-gray-500">
+                  <tr>
+                    <th className="py-2">Asset</th>
+                    <th className="py-2">Tickets</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.byAsset.map((a) => (
+                    <tr key={a.assetId} className="border-t border-soliflex-gray-50">
+                      <td className="py-2 font-medium text-soliflex-ink">
+                        {a.name} <span className="text-xs text-soliflex-gray-400">({a.itemCode})</span>
+                      </td>
+                      <td className="py-2">{a.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-soliflex-gray-100 bg-white p-4">
+        <h2 className="mb-3 text-sm font-bold text-soliflex-ink">Top 10 employees by tickets raised</h2>
+        {stats.topRaisers.length === 0 ? (
+          <p className="text-sm text-soliflex-gray-400">No tickets in range.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs font-semibold uppercase text-soliflex-gray-500">
+              <tr>
+                <th className="py-2">Employee</th>
+                <th className="py-2">Tickets raised</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.topRaisers.map((r) => (
+                <tr key={r.userId} className="border-t border-soliflex-gray-50">
+                  <td className="py-2 font-medium text-soliflex-ink">{r.name}</td>
+                  <td className="py-2">{r.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

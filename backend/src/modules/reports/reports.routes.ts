@@ -1,15 +1,18 @@
 import { Router } from "express";
 import ExcelJS from "exceljs";
-import { Workstream } from "@prisma/client";
+import { Role, Workstream } from "@prisma/client";
 import { requireAuth, requireRole } from "../../middleware/auth";
 import { LEGACY_ROLES } from "../../lib/roles";
 import { prisma } from "../../lib/prisma";
 import { resolveDateRange } from "../../lib/date-range";
 import { buildDashboardReport, buildMaintenanceAnalytics, buildOverdueReport, helpdeskWhere, includesHelpdesk, ticketWhere } from "./reports.service";
+import { getHelpdeskDashboardStats } from "../helpdesk/helpdesk.service";
 import { formatHoursAsClock, formatMsAsClock } from "../../lib/format-duration";
 
 const router = Router();
-router.use(requireAuth, requireRole(...LEGACY_ROLES));
+// IT_TEAM_LEAD can't raise/work the legacy Maintenance/IT ticket board (that's
+// LEGACY_ROLES), but needs this router for Helpdesk reporting/export.
+router.use(requireAuth, requireRole(...LEGACY_ROLES, Role.IT_TEAM_LEAD));
 
 function dateRangeFromQuery(req: import("express").Request) {
   return resolveDateRange({
@@ -172,6 +175,32 @@ router.get("/export", async (req, res) => {
         resolutionTime: finishedAt ? formatMsAsClock(finishedAt.getTime() - h.createdAt.getTime()) : "",
       });
     }
+  }
+
+  if (workstream === "IT") {
+    const helpdeskStats = await getHelpdeskDashboardStats({ range: req.query.range as string | undefined, from: req.query.from as string | undefined, to: req.query.to as string | undefined });
+
+    const deptSheet = workbook.addWorksheet("Helpdesk By Department");
+    deptSheet.columns = [
+      { header: "Department", key: "department", width: 24 },
+      { header: "Ticket Count", key: "count", width: 14 },
+    ];
+    deptSheet.addRows(helpdeskStats.byDepartment);
+
+    const assetSheet = workbook.addWorksheet("Helpdesk By IT Asset");
+    assetSheet.columns = [
+      { header: "Item Code", key: "itemCode", width: 14 },
+      { header: "Asset", key: "name", width: 26 },
+      { header: "Ticket Count", key: "count", width: 14 },
+    ];
+    assetSheet.addRows(helpdeskStats.byAsset);
+
+    const raisersSheet = workbook.addWorksheet("Helpdesk Top Raisers");
+    raisersSheet.columns = [
+      { header: "Employee", key: "name", width: 26 },
+      { header: "Tickets Raised", key: "count", width: 16 },
+    ];
+    raisersSheet.addRows(helpdeskStats.topRaisers);
   }
 
   if (workstream === "MAINTENANCE") {

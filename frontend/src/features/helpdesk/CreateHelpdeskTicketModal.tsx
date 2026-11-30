@@ -4,6 +4,7 @@ import { useHelpdeskMutations } from "./hooks";
 import { HELPDESK_CATEGORY_LABELS } from "./badges";
 import type { CreateHelpdeskTicketInput } from "./api";
 import type { HelpdeskCategory } from "../../lib/types";
+import { scrollFieldIntoView } from "../../lib/scrollFieldIntoView";
 
 const CATEGORIES = Object.keys(HELPDESK_CATEGORY_LABELS) as HelpdeskCategory[];
 
@@ -23,6 +24,7 @@ export function CreateHelpdeskTicketModal({ onClose }: { onClose: () => void }) 
           <select
             value={form.category}
             onChange={(e) => set("category", e.target.value as HelpdeskCategory)}
+            onFocus={scrollFieldIntoView}
             className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
           >
             {CATEGORIES.map((c) => (
@@ -37,6 +39,7 @@ export function CreateHelpdeskTicketModal({ onClose }: { onClose: () => void }) 
           <input
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
+            onFocus={scrollFieldIntoView}
             placeholder="e.g. Laptop won't turn on"
             className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
           />
@@ -46,6 +49,7 @@ export function CreateHelpdeskTicketModal({ onClose }: { onClose: () => void }) 
           <textarea
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
+            onFocus={scrollFieldIntoView}
             rows={4}
             placeholder="What's happening, when did it start, anything you've already tried..."
             className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"

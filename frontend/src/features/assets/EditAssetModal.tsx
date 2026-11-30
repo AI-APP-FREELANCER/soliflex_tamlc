@@ -6,6 +6,8 @@ import { fetchPlants } from "../plants/api";
 import { updateITAsset, updateMaintenanceAsset } from "./api";
 import { apiErrorMessage } from "../../lib/api";
 import type { ITAsset, MaintenanceAsset } from "../../lib/types";
+// Only used by EditITAssetModal below - EditMaintenanceAssetModal is untouched.
+import { scrollFieldIntoView } from "../../lib/scrollFieldIntoView";
 
 function toDateInput(value?: string | null) {
   return value ? value.slice(0, 10) : "";
@@ -145,29 +147,29 @@ export function EditITAssetModal({ asset, onClose }: { asset: ITAsset; onClose: 
   return (
     <Modal title={`Edit ${asset.itemCode}`} onClose={onClose}>
       <div className="space-y-3">
-        <input placeholder="Asset name" value={form.name} onChange={(e) => set("name", e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+        <input placeholder="Asset name" value={form.name} onChange={(e) => set("name", e.target.value)} onFocus={scrollFieldIntoView} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
         <div className="grid grid-cols-2 gap-3">
-          <input placeholder="Serial number" value={form.serialNumber} onChange={(e) => set("serialNumber", e.target.value)} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
-          <input placeholder="Vendor" value={form.vendor} onChange={(e) => set("vendor", e.target.value)} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+          <input placeholder="Serial number" value={form.serialNumber} onChange={(e) => set("serialNumber", e.target.value)} onFocus={scrollFieldIntoView} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+          <input placeholder="Vendor" value={form.vendor} onChange={(e) => set("vendor", e.target.value)} onFocus={scrollFieldIntoView} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <input placeholder="IP address" value={form.ipAddress} onChange={(e) => set("ipAddress", e.target.value)} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
-          <input placeholder="MAC address" value={form.macAddress} onChange={(e) => set("macAddress", e.target.value)} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+          <input placeholder="IP address" value={form.ipAddress} onChange={(e) => set("ipAddress", e.target.value)} onFocus={scrollFieldIntoView} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+          <input placeholder="MAC address" value={form.macAddress} onChange={(e) => set("macAddress", e.target.value)} onFocus={scrollFieldIntoView} className="rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
         </div>
-        <input placeholder="Cost center" value={form.costCenter} onChange={(e) => set("costCenter", e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
-        <textarea placeholder="Specifications" value={form.specifications} onChange={(e) => set("specifications", e.target.value)} rows={2} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+        <input placeholder="Cost center" value={form.costCenter} onChange={(e) => set("costCenter", e.target.value)} onFocus={scrollFieldIntoView} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+        <textarea placeholder="Specifications" value={form.specifications} onChange={(e) => set("specifications", e.target.value)} onFocus={scrollFieldIntoView} rows={2} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
         <div className="grid grid-cols-3 gap-3">
           <div>
             <label className="mb-1 block text-xs text-soliflex-gray-500">Purchase date</label>
-            <input type="date" value={form.purchaseDate} onChange={(e) => set("purchaseDate", e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+            <input type="date" value={form.purchaseDate} onChange={(e) => set("purchaseDate", e.target.value)} onFocus={scrollFieldIntoView} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
           </div>
           <div>
             <label className="mb-1 block text-xs text-soliflex-gray-500">Warranty end</label>
-            <input type="date" value={form.warrantyEndDate} onChange={(e) => set("warrantyEndDate", e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+            <input type="date" value={form.warrantyEndDate} onChange={(e) => set("warrantyEndDate", e.target.value)} onFocus={scrollFieldIntoView} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
           </div>
           <div>
             <label className="mb-1 block text-xs text-soliflex-gray-500">License expiry</label>
-            <input type="date" value={form.licenseExpiryDate} onChange={(e) => set("licenseExpiryDate", e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+            <input type="date" value={form.licenseExpiryDate} onChange={(e) => set("licenseExpiryDate", e.target.value)} onFocus={scrollFieldIntoView} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
           </div>
         </div>
         <button

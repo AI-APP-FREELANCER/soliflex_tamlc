@@ -130,6 +130,14 @@ function assertValidAssignee(assignee: User, ticket: { workstream: Workstream })
   if (assignee.role !== Role.MECHANIC && assignee.role !== Role.IT_TEAM && assignee.role !== Role.EMPLOYEE && assignee.role !== Role.ADMIN) {
     throw new ApiError(400, "Tickets can only be assigned to a Mechanic, IT Team technician, self-registered employee, or Admin");
   }
+  // An Admin someone has deliberately scoped to the OTHER workstream (e.g. "the
+  // Maintenance module's admin", set via Users) must not be assignable on this
+  // ticket - checked directly against their own workstream column, since
+  // workstreamScope() always treats every Admin as "works in both" and would
+  // let this slip through.
+  if (assignee.role === Role.ADMIN && assignee.workstream !== null && assignee.workstream !== ticket.workstream) {
+    throw new ApiError(400, "This Admin is scoped to a different workstream and cannot be assigned this ticket");
+  }
   // Self-registered employees always scope to Maintenance (see workstreamScope) but
   // don't have a `workstream` column value set, so check via the scope helper.
   // A null scope (Admin, or a Manager with no workstream set) means "works in

@@ -461,4 +461,7 @@ export interface HelpdeskDashboardStats {
   overdueCount: number;
   missingDeadlineCount: number;
   perEngineerWorkload: { engineerId: string; name: string; open: number; inProgress: number; overdue: number }[];
+  byDepartment: { department: string; count: number }[];
+  byAsset: { assetId: string; itemCode: string; name: string; count: number }[];
+  topRaisers: { userId: string; name: string; count: number }[];
 }
