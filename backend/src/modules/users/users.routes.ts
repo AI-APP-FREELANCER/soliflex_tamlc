@@ -50,7 +50,8 @@ const router = Router();
 router.use(requireAuth);
 
 // The full user list (names, emails, phones) is only for people who manage or assign work.
-router.get("/", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM_LEAD), async (req, res) => {
+// IT Team can now also assign/reassign IT tickets (see tickets.routes.ts), so they need this too.
+router.get("/", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM_LEAD, Role.IT_TEAM), async (req, res) => {
   const workstream = req.query.workstream as Workstream | undefined;
   const users = await prisma.user.findMany({
     orderBy: { createdAt: "desc" },
@@ -58,11 +59,23 @@ router.get("/", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM_LEAD), async 
       // Self-registered employees always scope to Maintenance but have no
       // `workstream` column value set (see workstreamScope), so they need an
       // explicit OR branch rather than a plain workstream equality check.
+      // Admin has no fixed workstream column either but is a superuser who
+      // can be assigned IT tickets directly, so the IT branch includes Admin
+      // the same way the Maintenance branch includes self-registered Employees.
       ...(workstream
-        ? { OR: [{ workstream }, ...(workstream === Workstream.MAINTENANCE ? [{ role: Role.EMPLOYEE }] : [])] }
+        ? {
+            OR: [
+              { workstream },
+              ...(workstream === Workstream.MAINTENANCE ? [{ role: Role.EMPLOYEE }] : []),
+              ...(workstream === Workstream.IT ? [{ role: Role.ADMIN }] : []),
+            ],
+          }
         : {}),
       // A Team Lead only needs the people tickets can be assigned to.
       ...(req.user!.role === Role.IT_TEAM_LEAD ? { role: { in: [Role.IT_SUPPORT_ENGINEER, Role.IT_TEAM_LEAD, Role.ADMIN] } } : {}),
+      // Likewise, an IT Team technician (the legacy IT ticket board role) only
+      // needs IT Team peers and Admin - not the whole company directory.
+      ...(req.user!.role === Role.IT_TEAM ? { role: { in: [Role.IT_TEAM, Role.ADMIN] } } : {}),
     },
   });
   res.json(users.map(sanitizeUser));

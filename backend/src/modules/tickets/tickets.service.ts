@@ -124,12 +124,19 @@ function assertValidAssignee(assignee: User, ticket: { workstream: Workstream })
   if (!assignee.active) {
     throw new ApiError(400, "That user is inactive and cannot be assigned tickets");
   }
-  if (assignee.role !== Role.MECHANIC && assignee.role !== Role.IT_TEAM && assignee.role !== Role.EMPLOYEE) {
-    throw new ApiError(400, "Tickets can only be assigned to a Mechanic, IT Team technician, or self-registered employee");
+  // Admin is a superuser and may be assigned IT tickets directly (so an IT
+  // ticket can be assigned to/by the Admin, same as any IT Team technician);
+  // Maintenance assignment eligibility (Mechanic/Employee) is unchanged.
+  if (assignee.role !== Role.MECHANIC && assignee.role !== Role.IT_TEAM && assignee.role !== Role.EMPLOYEE && assignee.role !== Role.ADMIN) {
+    throw new ApiError(400, "Tickets can only be assigned to a Mechanic, IT Team technician, self-registered employee, or Admin");
   }
   // Self-registered employees always scope to Maintenance (see workstreamScope) but
   // don't have a `workstream` column value set, so check via the scope helper.
-  if (workstreamScope(assignee) !== ticket.workstream) {
+  // A null scope (Admin, or a Manager with no workstream set) means "works in
+  // either workstream" - only reject when the assignee is scoped to ONE
+  // workstream and it doesn't match the ticket's.
+  const scope = workstreamScope(assignee);
+  if (scope !== null && scope !== ticket.workstream) {
     throw new ApiError(400, "Assignee must belong to the same workstream as the ticket");
   }
 }
@@ -357,8 +364,14 @@ export interface UpdateAssignmentInput {
 /** Edits assignment details on an IT ticket that's already past OPEN. Maintenance no longer tracks a target date. */
 export async function updateAssignment(actor: Actor, ticketId: string, input: UpdateAssignmentInput) {
   const ticket = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId } });
-  if (actor.role !== Role.MANAGER && actor.role !== Role.ADMIN) {
-    throw new ApiError(403, "Only a manager can edit ticket assignment details");
+  // An IT Team technician may reassign/edit an IT ticket's assignment (to
+  // themselves, another IT Team member, or Admin) - same as Manager/Admin.
+  // This path is scoped to IT tickets only; Maintenance assignment editing
+  // is unaffected (Maintenance doesn't use this endpoint - see doc comment above).
+  const isManagerOrAdmin = actor.role === Role.MANAGER || actor.role === Role.ADMIN;
+  const isItTeamOnItTicket = actor.role === Role.IT_TEAM && ticket.workstream === Workstream.IT;
+  if (!isManagerOrAdmin && !isItTeamOnItTicket) {
+    throw new ApiError(403, "Only a manager, admin, or IT Team member (for IT tickets) can edit ticket assignment details");
   }
   if (ticket.status === TicketStatus.CLOSED) {
     throw new ApiError(400, "Cannot edit assignment details on a closed ticket");

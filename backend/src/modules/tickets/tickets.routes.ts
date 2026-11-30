@@ -102,7 +102,9 @@ const assignSchema = z.object({
   effortEstimateHours: z.number().min(0).optional(),
 });
 
-router.post("/:id/assign", requireRole(Role.MANAGER, Role.ADMIN), async (req, res) => {
+// IT Team can also assign IT tickets (service layer restricts the ASSIGN
+// action itself to the IT workstream - see workflow.ts's IT_ONLY set).
+router.post("/:id/assign", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM), async (req, res) => {
   const data = assignSchema.parse(req.body);
   const ticket = await tickets.assignTicket(actorFromReq(req), req.params.id, data.assignedToId, data.priority, data.note, data.targetCompletionDate, data.effortEstimateHours);
   res.json(ticket);
@@ -113,7 +115,9 @@ const updateAssignmentSchema = z.object({
   targetCompletionDate: z.string().nullable().optional(),
   effortEstimateHours: z.number().min(0).optional(),
 });
-router.patch("/:id/assignment", requireRole(Role.MANAGER, Role.ADMIN), async (req, res) => {
+// IT Team can also edit assignment on an IT ticket (service layer enforces
+// the IT-workstream-only restriction - see updateAssignment).
+router.patch("/:id/assignment", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM), async (req, res) => {
   const data = updateAssignmentSchema.parse(req.body);
   res.json(await tickets.updateAssignment(actorFromReq(req), req.params.id, data));
 });

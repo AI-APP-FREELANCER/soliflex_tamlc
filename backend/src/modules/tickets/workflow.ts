@@ -41,7 +41,10 @@ export const TRANSITIONS: Record<TicketAction, TransitionRule> = {
   ASSIGN: {
     from: [TicketStatus.OPEN],
     to: TicketStatus.ASSIGNED,
-    roles: [Role.MANAGER, Role.ADMIN],
+    // IT Team may also assign (self-assign, hand off to a peer, or back to
+    // Admin) - this action is IT-workstream only (see IT_ONLY below), so
+    // Maintenance's own ACKNOWLEDGE action/roles are untouched.
+    roles: [Role.MANAGER, Role.ADMIN, Role.IT_TEAM],
   },
   START_PROGRESS: {
     from: [TicketStatus.ASSIGNED, TicketStatus.ACKNOWLEDGED],

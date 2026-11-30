@@ -237,13 +237,13 @@ export default function ITTicketDetailPage() {
           <div className="space-y-3 rounded-xl border border-soliflex-gray-100 bg-white p-5">
             <h2 className="text-sm font-bold text-soliflex-ink">Actions</h2>
 
-            {isManager && ticket.status === "OPEN" && (
+            {(isManager || isTechnician) && ticket.status === "OPEN" && (
               <button onClick={() => setShowAssign(true)} className="w-full rounded-lg bg-soliflex-orange-500 px-3 py-2 text-sm font-semibold text-white hover:bg-soliflex-orange-600">
                 Assign technician
               </button>
             )}
 
-            {isManager && ticket.status !== "OPEN" && ticket.status !== "CLOSED" && (
+            {(isManager || isTechnician) && ticket.status !== "OPEN" && ticket.status !== "CLOSED" && (
               <button onClick={() => setShowAssign(true)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm font-semibold text-soliflex-gray-700 hover:bg-soliflex-gray-50">
                 Edit assignment
               </button>
