@@ -33,11 +33,15 @@ export function NamedListAdminPage({ title, itemLabel, hint, placeholder, fetchA
   const qc = useQueryClient();
   const { data: items = [], isLoading } = useQuery({ queryKey: [queryKey, "all"], queryFn: () => fetchAll(true) });
   const [newName, setNewName] = useState("");
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<NamedItem | null>(null);
   const [editValue, setEditValue] = useState("");
   const [confirmingEdit, setConfirmingEdit] = useState(false);
   const [deleting, setDeleting] = useState<NamedItem | null>(null);
   const [deleteTyped, setDeleteTyped] = useState("");
+
+  const q = search.trim().toLowerCase();
+  const filteredItems = q ? items.filter((it) => it.name.toLowerCase().includes(q)) : items;
 
   function invalidate() {
     qc.invalidateQueries({ queryKey: [queryKey] });
@@ -96,11 +100,20 @@ export function NamedListAdminPage({ title, itemLabel, hint, placeholder, fetchA
         </button>
       </div>
 
+      {items.length > 0 && (
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={`Search ${itemLabel}s`}
+          className="mb-3 w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm outline-none focus:border-soliflex-orange-500"
+        />
+      )}
+
       {isLoading ? (
         <p className="text-sm text-soliflex-gray-400">Loading…</p>
       ) : (
         <div className="divide-y divide-soliflex-gray-100 rounded-xl border border-soliflex-gray-100 bg-white">
-          {items.map((it) => (
+          {filteredItems.map((it) => (
             <div key={it.id} className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-soliflex-ink">{it.name}</span>
@@ -139,6 +152,9 @@ export function NamedListAdminPage({ title, itemLabel, hint, placeholder, fetchA
             </div>
           ))}
           {items.length === 0 && <p className="px-4 py-6 text-center text-sm text-soliflex-gray-400">None yet. Add one above.</p>}
+          {items.length > 0 && filteredItems.length === 0 && (
+            <p className="px-4 py-6 text-center text-sm text-soliflex-gray-400">No {itemLabel}s match "{search}".</p>
+          )}
         </div>
       )}
 

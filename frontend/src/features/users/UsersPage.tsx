@@ -28,7 +28,15 @@ export default function UsersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
+  const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
+
+  const q = search.trim().toLowerCase();
+  const filteredUsers = q
+    ? users.filter((u) =>
+        [u.name, u.email, u.phone, u.role, u.workstream, u.department, u.designation].some((f) => f?.toLowerCase().includes(q))
+      )
+    : users;
 
   const toggleActive = useMutation({
     mutationFn: (vars: { id: string; active: boolean }) => updateUser(vars.id, { active: vars.active }),
@@ -58,19 +66,27 @@ export default function UsersPage() {
         </div>
       </div>
 
+      <input
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search by name, email, phone, role, workstream, or department"
+        className="mb-3 w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm sm:max-w-sm"
+      />
+
       <div className="overflow-x-auto rounded-xl border border-soliflex-gray-100 bg-white">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-soliflex-gray-50 text-left text-xs font-semibold uppercase text-soliflex-gray-500">
             <tr>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Role</th>
               <th className="px-4 py-3">Workstream</th>
+              <th className="px-4 py-3">Department</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {users.map((u) => (
+            {filteredUsers.map((u) => (
               <tr key={u.id} className="border-t border-soliflex-gray-50">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
@@ -83,6 +99,7 @@ export default function UsersPage() {
                 </td>
                 <td className="px-4 py-3">{u.role}</td>
                 <td className="px-4 py-3">{u.workstream ?? "—"}</td>
+                <td className="px-4 py-3">{u.department ?? "—"}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${u.active ? "bg-green-50 text-green-700" : "bg-soliflex-gray-100 text-soliflex-gray-500"}`}>
                     {u.active ? "Active" : "Inactive"}
@@ -103,6 +120,13 @@ export default function UsersPage() {
                 </td>
               </tr>
             ))}
+            {filteredUsers.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-6 text-center text-sm text-soliflex-gray-400">
+                  No users match "{search}".
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

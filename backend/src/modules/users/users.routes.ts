@@ -54,7 +54,7 @@ router.use(requireAuth);
 router.get("/", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM_LEAD, Role.IT_TEAM), async (req, res) => {
   const workstream = req.query.workstream as Workstream | undefined;
   const users = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: { name: "asc" },
     where: {
       // Self-registered employees always scope to Maintenance but have no
       // `workstream` column value set (see workstreamScope), so they need an

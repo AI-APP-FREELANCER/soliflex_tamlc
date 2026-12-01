@@ -13,9 +13,9 @@ export function AssignModal({ ticket, onClose }: { ticket: Ticket; onClose: () =
   // Maintenance tickets go to Mechanic, self-registered Employee, or an Admin
   // who is scoped to Maintenance (or unscoped) - the backend (assertValidAssignee)
   // already excludes an Admin scoped to the IT workstream, same as the IT branch.
-  const assignable = users.filter(
-    (u) => u.active && (ticket.workstream === "IT" ? u.role === "IT_TEAM" || u.role === "ADMIN" : u.role === "MECHANIC" || u.role === "EMPLOYEE" || u.role === "ADMIN")
-  );
+  const assignable = users
+    .filter((u) => u.active && (ticket.workstream === "IT" ? u.role === "IT_TEAM" || u.role === "ADMIN" : u.role === "MECHANIC" || u.role === "EMPLOYEE" || u.role === "ADMIN"))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const [assignedToId, setAssignedToId] = useState(ticket.assignedToId ?? "");
   const [priority, setPriority] = useState<Priority>(ticket.priority ?? "MEDIUM");
