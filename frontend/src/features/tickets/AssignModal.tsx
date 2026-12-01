@@ -10,8 +10,11 @@ export function AssignModal({ ticket, onClose }: { ticket: Ticket; onClose: () =
   const { data: users = [] } = useQuery({ queryKey: ["users", ticket.workstream], queryFn: () => fetchUsers(ticket.workstream) });
   // IT tickets go to IT Team or Admin only - never a Mechanic or a normal
   // (self-registered) Employee, who only ever work Maintenance tickets.
+  // Maintenance tickets go to Mechanic, self-registered Employee, or an Admin
+  // who is scoped to Maintenance (or unscoped) - the backend (assertValidAssignee)
+  // already excludes an Admin scoped to the IT workstream, same as the IT branch.
   const assignable = users.filter(
-    (u) => u.active && (ticket.workstream === "IT" ? u.role === "IT_TEAM" || u.role === "ADMIN" : u.role === "MECHANIC" || u.role === "EMPLOYEE")
+    (u) => u.active && (ticket.workstream === "IT" ? u.role === "IT_TEAM" || u.role === "ADMIN" : u.role === "MECHANIC" || u.role === "EMPLOYEE" || u.role === "ADMIN")
   );
 
   const [assignedToId, setAssignedToId] = useState(ticket.assignedToId ?? "");
@@ -68,7 +71,7 @@ export function AssignModal({ ticket, onClose }: { ticket: Ticket; onClose: () =
             <p className="mt-1 text-xs text-soliflex-gray-400">
               {ticket.workstream === "IT"
                 ? "No active IT Team/Admin users found — check their role and workstream under Users."
-                : "No active Mechanic/Employee users found for this workstream — check their role and workstream under Users."}
+                : "No active Mechanic/Employee/Admin users found for this workstream — check their role and workstream under Users."}
             </p>
           )}
         </div>

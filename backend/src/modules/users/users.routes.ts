@@ -69,7 +69,15 @@ router.get("/", requireRole(Role.MANAGER, Role.ADMIN, Role.IT_TEAM_LEAD, Role.IT
         ? {
             OR: [
               { workstream },
-              ...(workstream === Workstream.MAINTENANCE ? [{ role: Role.EMPLOYEE }] : []),
+              ...(workstream === Workstream.MAINTENANCE
+                ? [
+                    { role: Role.EMPLOYEE },
+                    // Mirrors the IT branch below: an unscoped Admin (superuser)
+                    // is still eligible for Maintenance, but one someone has
+                    // deliberately scoped to IT is not.
+                    { role: Role.ADMIN, OR: [{ workstream: Workstream.MAINTENANCE }, { workstream: null }] },
+                  ]
+                : []),
               // Spelled out as workstream IT or unset (rather than `not: MAINTENANCE`)
               // so a null workstream unambiguously still counts as eligible.
               ...(workstream === Workstream.IT ? [{ role: Role.ADMIN, OR: [{ workstream: Workstream.IT }, { workstream: null }] }] : []),
