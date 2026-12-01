@@ -30,7 +30,10 @@ const CERTIFY_STATEMENT = "I certify that the asset/machine has been repaired an
 
 function AcknowledgeModal({ ticketId, isManager, onClose }: { ticketId: string; isManager: boolean; onClose: () => void }) {
   const { data: users = [] } = useQuery({ queryKey: ["users", "MAINTENANCE"], queryFn: () => fetchUsers("MAINTENANCE") });
-  const mechanics = users.filter((u) => u.active && u.role === "MECHANIC");
+  // Mechanic, self-registered Employee, or an Admin scoped to Maintenance (or
+  // unscoped) - mirrors assertValidAssignee on the backend. Never IT Team/
+  // IT-scoped Admin - those are excluded by the "MAINTENANCE" workstream query already.
+  const mechanics = users.filter((u) => u.active && (u.role === "MECHANIC" || u.role === "EMPLOYEE" || u.role === "ADMIN")).sort((a, b) => a.name.localeCompare(b.name));
   const [assigneeId, setAssigneeId] = useState("");
   const [note, setNote] = useState("");
   const { acknowledge } = useTicketMutations(ticketId);
@@ -48,11 +51,11 @@ function AcknowledgeModal({ ticketId, isManager, onClose }: { ticketId: string; 
           <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Assign to</label>
           <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm">
             <option value="" disabled>
-              Select a mechanic
+              Select a technician
             </option>
             {mechanics.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {u.name} ({u.role === "MECHANIC" ? "Mechanic" : u.role === "ADMIN" ? "Admin" : "Employee"})
               </option>
             ))}
           </select>
