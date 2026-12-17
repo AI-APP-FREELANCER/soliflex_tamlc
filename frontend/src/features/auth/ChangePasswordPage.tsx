@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { api, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth.store";
+import { PasswordInput } from "../../components/PasswordInput";
 import type { User } from "../../lib/types";
 
 function SignInDetails() {
@@ -46,7 +47,7 @@ function SignInDetails() {
       </div>
       <div>
         <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Current password</label>
-        <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+        <PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
       </div>
       <button type="submit" disabled={saving || !password || (!email.trim() && !phone.trim())} className="w-full rounded-lg border border-soliflex-gray-200 px-4 py-2.5 text-sm font-semibold text-soliflex-gray-700 hover:bg-soliflex-gray-50 disabled:opacity-50">
         Save sign-in details
@@ -92,11 +93,11 @@ export default function ChangePasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-soliflex-gray-100 bg-white p-5">
         <div>
           <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">{forced ? "Temporary password" : "Current password"}</label>
-          <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+          <PasswordInput required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">New password</label>
-          <input type="password" required minLength={10} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+          <PasswordInput required minLength={10} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
           <p className="mt-1 text-xs text-soliflex-gray-400">At least 10 characters with upper and lower case letters, a number and a symbol.</p>
         </div>
         <button type="submit" disabled={loading} className="w-full rounded-lg bg-soliflex-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-soliflex-orange-600 disabled:opacity-50">

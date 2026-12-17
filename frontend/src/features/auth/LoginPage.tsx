@@ -4,6 +4,7 @@ import axios from "axios";
 import clsx from "clsx";
 import { API_BASE_URL, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth.store";
+import { PasswordInput } from "../../components/PasswordInput";
 import { Loader2 } from "lucide-react";
 
 type LoginTab = "employee" | "staff";
@@ -105,8 +106,7 @@ export default function LoginPage() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Password</label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
