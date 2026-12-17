@@ -3,6 +3,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppShell } from "./components/AppShell";
 import LoginPage from "./features/auth/LoginPage";
 import RegisterPage from "./features/auth/RegisterPage";
+import PrivacyPolicyPage from "./features/legal/PrivacyPolicyPage";
 import ChangePasswordPage from "./features/auth/ChangePasswordPage";
 import TicketsBoardPage from "./features/tickets/TicketsBoardPage";
 import TicketsListPage from "./features/tickets/TicketsListPage";
@@ -41,6 +42,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
