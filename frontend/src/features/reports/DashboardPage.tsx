@@ -317,6 +317,7 @@ export default function DashboardPage() {
                     <tr>
                       <th className="py-2 pr-3">Machine</th>
                       <th className="py-2 pr-3">Plant</th>
+                      <th className="py-2 pr-3">Schedule</th>
                       <th className="py-2 pr-3">Tickets</th>
                       <th className="py-2 pr-3">Avg downtime</th>
                       <th className="py-2 pr-3">Uptime (window)</th>
@@ -332,6 +333,7 @@ export default function DashboardPage() {
                             {m.name} <span className="text-xs text-soliflex-gray-400">({m.itemCode})</span>
                           </td>
                           <td className="py-2 pr-3 text-soliflex-gray-600">{m.plantLocation ?? "—"}</td>
+                          <td className="py-2 pr-3 text-soliflex-gray-600">{m.scheduleLabel}</td>
                           <td className="py-2 pr-3 text-soliflex-gray-600">{m.ticketCount}</td>
                           <td className="py-2 pr-3 text-soliflex-gray-600">{formatHoursAsClock(m.avgDowntimeHours)}</td>
                           <td className="py-2 pr-3 text-soliflex-gray-600">{formatHoursAsClock(m.uptimeHours)}</td>

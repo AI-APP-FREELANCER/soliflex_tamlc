@@ -12,6 +12,7 @@ import {
   uploadITAssetInvoice,
 } from "./api";
 import { EditITAssetModal, EditMaintenanceAssetModal } from "./EditAssetModal";
+import { formatOperationalSchedule } from "../../lib/operationalSchedule";
 import { API_BASE_URL, apiErrorMessage } from "../../lib/api";
 import { Spinner } from "../../components/Spinner";
 import { useAuthStore } from "../../store/auth.store";
@@ -96,6 +97,7 @@ export default function AssetDetailPage() {
               <Field label="Manufacturer" value={(asset as any).manufacturer} />
               <Field label="Plant location" value={(asset as any).plantLocation} />
               <Field label="Power capacity" value={(asset as any).powerCapacity} />
+              <Field label="Operational schedule" value={formatOperationalSchedule(asset as MaintenanceAsset)} />
               <Field label="Warranty end" value={(asset as any).warrantyEndDate && format(new Date((asset as any).warrantyEndDate), "dd MMM yyyy")} />
             </>
           ) : (

@@ -1,5 +1,5 @@
 import { api } from "../../lib/api";
-import type { ITAsset, ITAssetCategory, MachineSummary, MaintenanceAsset, MaintenanceAssetCategory } from "../../lib/types";
+import type { ITAsset, ITAssetCategory, MachineSummary, MaintenanceAsset, MaintenanceAssetCategory, OperationalSchedule } from "../../lib/types";
 
 export async function fetchMaintenanceAssets(search?: string): Promise<MaintenanceAsset[]> {
   const res = await api.get("/assets/maintenance", { params: search ? { search } : {} });
@@ -40,6 +40,9 @@ export interface CreateMaintenanceAssetInput {
   purchaseDate?: string;
   warrantyStartDate?: string;
   warrantyEndDate?: string;
+  operationalSchedule?: OperationalSchedule;
+  operationalHoursPerDay?: number;
+  operationalDaysPerWeek?: number;
 }
 
 export async function createMaintenanceAsset(input: CreateMaintenanceAssetInput): Promise<MaintenanceAsset> {

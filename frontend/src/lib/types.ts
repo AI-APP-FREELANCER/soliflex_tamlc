@@ -251,6 +251,8 @@ export interface MachineAnalytics {
   mtbfHours: number | null;
   uptimeHours: number;
   lastFailureAt: string | null;
+  operationalHours: number;
+  scheduleLabel: string;
 }
 
 export interface MonthlyTrendPoint {
@@ -313,6 +315,8 @@ export interface MachineSummary {
   status: AssetStatus;
 }
 
+export type OperationalSchedule = "ALWAYS" | "CUSTOM";
+
 export interface MaintenanceAsset {
   id: string;
   itemCode: string;
@@ -332,6 +336,9 @@ export interface MaintenanceAsset {
   photos: MaintenanceAssetPhoto[];
   invoices: MaintenanceAssetInvoice[];
   createdAt: string;
+  operationalSchedule: OperationalSchedule;
+  operationalHoursPerDay: number | null;
+  operationalDaysPerWeek: number | null;
 }
 
 export interface ITAssetInvoice {

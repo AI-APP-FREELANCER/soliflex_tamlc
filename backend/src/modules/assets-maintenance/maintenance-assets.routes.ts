@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import path from "path";
 import fs from "fs";
 import { parse as parseCsv } from "csv-parse/sync";
-import { AssetStatus, Role } from "@prisma/client";
+import { AssetStatus, OperationalSchedule, Role } from "@prisma/client";
 import { requireAuth, requireRole } from "../../middleware/auth";
 import { LEGACY_ROLES } from "../../lib/roles";
 import { upload, csvUpload } from "../../middleware/upload";
@@ -87,6 +87,9 @@ const BULK_IMPORT_HEADERS = [
   "purchaseDate",
   "warrantyStartDate",
   "warrantyEndDate",
+  "operationalSchedule",
+  "operationalHoursPerDay",
+  "operationalDaysPerWeek",
 ];
 
 router.get("/template", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGER), (_req, res) => {
@@ -102,6 +105,9 @@ router.get("/template", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGER), 
       "2024-01-15",
       "2024-01-15",
       "2027-01-15",
+      "ALWAYS",
+      "",
+      "",
     ],
   ]);
   res.setHeader("Content-Type", "text/csv");
@@ -115,7 +121,7 @@ router.get("/:id", async (req, res) => {
   res.json(asset);
 });
 
-const createSchema = z.object({
+const baseAssetSchema = z.object({
   name: z.string().min(1),
   category: z.string().min(1).transform(normalizeCategory),
   model: z.string().optional(),
@@ -126,7 +132,25 @@ const createSchema = z.object({
   purchaseDate: z.string().optional(),
   warrantyStartDate: z.string().optional(),
   warrantyEndDate: z.string().optional(),
+  operationalSchedule: z.nativeEnum(OperationalSchedule).default(OperationalSchedule.ALWAYS),
+  operationalHoursPerDay: z.coerce.number().min(0.1).max(24).optional(),
+  operationalDaysPerWeek: z.coerce.number().min(0.1).max(7).optional(),
 });
+
+/** CUSTOM always needs both numbers; ALWAYS always clears them to null (not undefined, so an edit back to ALWAYS actually wipes any stale custom values). */
+function requireScheduleNumbers(v: { operationalSchedule: OperationalSchedule; operationalHoursPerDay?: number; operationalDaysPerWeek?: number }) {
+  return v.operationalSchedule !== "CUSTOM" || (v.operationalHoursPerDay != null && v.operationalDaysPerWeek != null);
+}
+function clearScheduleWhenNotCustom<T extends { operationalSchedule: OperationalSchedule; operationalHoursPerDay?: number; operationalDaysPerWeek?: number }>(v: T) {
+  return {
+    ...v,
+    operationalHoursPerDay: v.operationalSchedule === "CUSTOM" ? v.operationalHoursPerDay! : null,
+    operationalDaysPerWeek: v.operationalSchedule === "CUSTOM" ? v.operationalDaysPerWeek! : null,
+  };
+}
+const SCHEDULE_REFINE_OPTS = { message: "Set hours per day and days per week for a custom operational schedule", path: ["operationalHoursPerDay"] };
+
+const createSchema = baseAssetSchema.refine(requireScheduleNumbers, SCHEDULE_REFINE_OPTS).transform(clearScheduleWhenNotCustom);
 
 async function createMaintenanceAssetRecord(data: z.infer<typeof createSchema>, createdById: string) {
   const asset = await prisma.$transaction(async (tx) => {
@@ -145,6 +169,9 @@ async function createMaintenanceAssetRecord(data: z.infer<typeof createSchema>, 
         purchaseDate: parseFlexibleDate(data.purchaseDate),
         warrantyStartDate: parseFlexibleDate(data.warrantyStartDate),
         warrantyEndDate: parseFlexibleDate(data.warrantyEndDate),
+        operationalSchedule: data.operationalSchedule,
+        operationalHoursPerDay: data.operationalHoursPerDay,
+        operationalDaysPerWeek: data.operationalDaysPerWeek,
         statusSince: new Date(),
         createdById,
       },
@@ -200,6 +227,9 @@ router.post("/bulk-import", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGE
       purchaseDate: records[i].purchaseDate || undefined,
       warrantyStartDate: records[i].warrantyStartDate || undefined,
       warrantyEndDate: records[i].warrantyEndDate || undefined,
+      operationalSchedule: records[i].operationalSchedule || undefined,
+      operationalHoursPerDay: records[i].operationalHoursPerDay || undefined,
+      operationalDaysPerWeek: records[i].operationalDaysPerWeek || undefined,
     });
     if (!parsed.success) {
       errors.push({ row: rowNumber, message: parsed.error.issues.map((iss) => `${iss.path.join(".")}: ${iss.message}`).join("; ") });
@@ -216,7 +246,19 @@ router.post("/bulk-import", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGE
   res.json({ imported, failed: errors.length, errors });
 });
 
-const updateSchema = createSchema.partial().extend({ status: z.nativeEnum(AssetStatus).optional() });
+// Partial - most PATCH calls don't touch the schedule at all, so only
+// validate/clear operationalHoursPerDay/operationalDaysPerWeek when the
+// request actually sent operationalSchedule; otherwise leave them alone
+// (undefined = Prisma skips the column, keeping whatever was already there).
+const updateSchema = baseAssetSchema
+  .partial()
+  .extend({ status: z.nativeEnum(AssetStatus).optional() })
+  .refine((v) => v.operationalSchedule === undefined || v.operationalSchedule !== "CUSTOM" || (v.operationalHoursPerDay != null && v.operationalDaysPerWeek != null), SCHEDULE_REFINE_OPTS)
+  .transform((v) =>
+    v.operationalSchedule === undefined
+      ? v
+      : { ...v, operationalHoursPerDay: v.operationalSchedule === "CUSTOM" ? v.operationalHoursPerDay! : null, operationalDaysPerWeek: v.operationalSchedule === "CUSTOM" ? v.operationalDaysPerWeek! : null }
+  );
 router.patch("/:id", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGER), async (req, res) => {
   const data = updateSchema.parse(req.body);
   const before = await prisma.maintenanceAsset.findUniqueOrThrow({ where: { id: req.params.id } });

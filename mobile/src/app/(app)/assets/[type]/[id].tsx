@@ -122,6 +122,10 @@ export default function AssetDetailScreen() {
               <Field label="Manufacturer" value={m.manufacturer} />
               <Field label="Plant location" value={m.plantLocation} />
               <Field label="Power capacity" value={m.powerCapacity} />
+              <Field
+                label="Operational schedule"
+                value={m.operationalSchedule === "CUSTOM" && m.operationalHoursPerDay != null && m.operationalDaysPerWeek != null ? `${m.operationalHoursPerDay}h/day × ${m.operationalDaysPerWeek}d/week` : "24 × 7"}
+              />
               <Field label="Warranty end" value={m.warrantyEndDate ? formatIST(m.warrantyEndDate, "dd MMM yyyy") : null} />
             </>
           ) : (

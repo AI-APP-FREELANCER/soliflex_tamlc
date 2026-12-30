@@ -34,6 +34,9 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
   const [purchaseDate, setPurchaseDate] = useState<Date | undefined>();
   const [warrantyStartDate, setWarrantyStartDate] = useState<Date | undefined>();
   const [warrantyEndDate, setWarrantyEndDate] = useState<Date | undefined>();
+  const [operationalSchedule, setOperationalSchedule] = useState<"ALWAYS" | "CUSTOM">("ALWAYS");
+  const [operationalHoursPerDay, setOperationalHoursPerDay] = useState("");
+  const [operationalDaysPerWeek, setOperationalDaysPerWeek] = useState("");
 
   function reset() {
     setName("");
@@ -46,6 +49,9 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
     setPurchaseDate(undefined);
     setWarrantyStartDate(undefined);
     setWarrantyEndDate(undefined);
+    setOperationalSchedule("ALWAYS");
+    setOperationalHoursPerDay("");
+    setOperationalDaysPerWeek("");
   }
 
   function handleSubmit() {
@@ -61,6 +67,9 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
         purchaseDate: purchaseDate?.toISOString(),
         warrantyStartDate: warrantyStartDate?.toISOString(),
         warrantyEndDate: warrantyEndDate?.toISOString(),
+        operationalSchedule,
+        operationalHoursPerDay: operationalSchedule === "CUSTOM" ? Number(operationalHoursPerDay) : undefined,
+        operationalDaysPerWeek: operationalSchedule === "CUSTOM" ? Number(operationalDaysPerWeek) : undefined,
       },
       {
         onSuccess: (asset) => {
@@ -93,7 +102,31 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
         <DateField label="Purchase date (optional)" value={purchaseDate} onChange={setPurchaseDate} />
         <DateField label="Warranty start (optional)" value={warrantyStartDate} onChange={setWarrantyStartDate} />
         <DateField label="Warranty end (optional)" value={warrantyEndDate} onChange={setWarrantyEndDate} />
-        <Button title="Create" onPress={handleSubmit} disabled={!name.trim()} loading={createMaintenance.isPending} />
+        <SelectField
+          label="Operational schedule"
+          value={operationalSchedule}
+          options={[
+            { value: "ALWAYS", label: "Operates 24 × 7" },
+            { value: "CUSTOM", label: "Custom schedule" },
+          ]}
+          onChange={setOperationalSchedule}
+        />
+        {operationalSchedule === "CUSTOM" && (
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <TextField placeholder="Hours per day" value={operationalHoursPerDay} onChangeText={setOperationalHoursPerDay} keyboardType="decimal-pad" />
+            </View>
+            <View className="flex-1">
+              <TextField placeholder="Days per week" value={operationalDaysPerWeek} onChangeText={setOperationalDaysPerWeek} keyboardType="decimal-pad" />
+            </View>
+          </View>
+        )}
+        <Button
+          title="Create"
+          onPress={handleSubmit}
+          disabled={!name.trim() || (operationalSchedule === "CUSTOM" && (!operationalHoursPerDay || !operationalDaysPerWeek))}
+          loading={createMaintenance.isPending}
+        />
       </View>
     </Modal>
   );

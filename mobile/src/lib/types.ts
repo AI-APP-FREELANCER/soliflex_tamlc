@@ -366,6 +366,9 @@ export interface MaintenanceAsset {
   invoices?: AssetInvoice[];
   createdAt: string;
   updatedAt: string;
+  operationalSchedule: "ALWAYS" | "CUSTOM";
+  operationalHoursPerDay: number | null;
+  operationalDaysPerWeek: number | null;
 }
 
 export interface ITAsset {

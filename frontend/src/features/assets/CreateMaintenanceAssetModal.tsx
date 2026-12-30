@@ -5,7 +5,8 @@ import { Paperclip, X } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { createMaintenanceAsset, fetchMaintenanceAssetCategories, uploadMaintenanceAssetPhotos } from "./api";
 import { fetchPlants } from "../plants/api";
-import type { MaintenanceAssetCategory } from "../../lib/types";
+import { OperationalScheduleField } from "./OperationalScheduleField";
+import type { MaintenanceAssetCategory, OperationalSchedule } from "../../lib/types";
 import { apiErrorMessage } from "../../lib/api";
 
 // Suggestions only — category is free text, any value is accepted.
@@ -27,6 +28,9 @@ export function CreateMaintenanceAssetModal({ onClose }: { onClose: () => void }
     purchaseDate: "",
     warrantyStartDate: "",
     warrantyEndDate: "",
+    operationalSchedule: "ALWAYS" as OperationalSchedule,
+    operationalHoursPerDay: "",
+    operationalDaysPerWeek: "",
   });
   const [photos, setPhotos] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -103,6 +107,15 @@ export function CreateMaintenanceAssetModal({ onClose }: { onClose: () => void }
           </div>
         </div>
 
+        <OperationalScheduleField
+          schedule={form.operationalSchedule}
+          hoursPerDay={form.operationalHoursPerDay}
+          daysPerWeek={form.operationalDaysPerWeek}
+          onScheduleChange={(v) => set("operationalSchedule", v)}
+          onHoursChange={(v) => set("operationalHoursPerDay", v)}
+          onDaysChange={(v) => set("operationalDaysPerWeek", v)}
+        />
+
         <div>
           <label className="mb-1 block text-xs text-soliflex-gray-500">Initial photos</label>
           <input
@@ -145,9 +158,11 @@ export function CreateMaintenanceAssetModal({ onClose }: { onClose: () => void }
               purchaseDate: form.purchaseDate || undefined,
               warrantyStartDate: form.warrantyStartDate || undefined,
               warrantyEndDate: form.warrantyEndDate || undefined,
+              operationalHoursPerDay: form.operationalSchedule === "CUSTOM" ? Number(form.operationalHoursPerDay) : undefined,
+              operationalDaysPerWeek: form.operationalSchedule === "CUSTOM" ? Number(form.operationalDaysPerWeek) : undefined,
             })
           }
-          disabled={!form.name || mutation.isPending}
+          disabled={!form.name || (form.operationalSchedule === "CUSTOM" && (!form.operationalHoursPerDay || !form.operationalDaysPerWeek)) || mutation.isPending}
           className="w-full rounded-lg bg-soliflex-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-soliflex-orange-600 disabled:opacity-50"
         >
           Onboard asset
