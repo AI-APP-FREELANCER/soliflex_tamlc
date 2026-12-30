@@ -88,8 +88,9 @@ const BULK_IMPORT_HEADERS = [
   "warrantyStartDate",
   "warrantyEndDate",
   "operationalSchedule",
-  "operationalHoursPerDay",
-  "operationalDaysPerWeek",
+  "operationalDays",
+  "operationalStartTime",
+  "operationalEndTime",
 ];
 
 router.get("/template", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGER), (_req, res) => {
@@ -108,6 +109,23 @@ router.get("/template", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGER), 
       "ALWAYS",
       "",
       "",
+      "",
+    ],
+    [
+      "Stitching Machine 2",
+      "PRODUCTION_MACHINE",
+      "",
+      "",
+      "Plant A - Bay 2",
+      "",
+      "Single-shift machine, weekdays only",
+      "",
+      "",
+      "",
+      "CUSTOM",
+      "Mon,Tue,Wed,Thu,Fri",
+      "09:00",
+      "18:00",
     ],
   ]);
   res.setHeader("Content-Type", "text/csv");
@@ -121,6 +139,23 @@ router.get("/:id", async (req, res) => {
   res.json(asset);
 });
 
+// 0=Sun..6=Sat, matching MaintenanceAsset.operationalDays / operational-hours.ts.
+const DAY_NAME_TO_NUM: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+/** Accepts an array of day numbers/names (web) or a "Mon,Tue,Wed" CSV cell (bulk import). */
+function parseOperationalDays(v: unknown): number[] | undefined {
+  if (v == null || v === "") return undefined;
+  const parts = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [];
+  const days = parts
+    .map((p) => String(p).trim())
+    .filter(Boolean)
+    .map((p) => (/^\d+$/.test(p) ? Number(p) : DAY_NAME_TO_NUM[p.toLowerCase().slice(0, 3)]))
+    .filter((n): n is number => n != null && !Number.isNaN(n));
+  return days.length > 0 ? days : undefined;
+}
+
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 const baseAssetSchema = z.object({
   name: z.string().min(1),
   category: z.string().min(1).transform(normalizeCategory),
@@ -133,24 +168,27 @@ const baseAssetSchema = z.object({
   warrantyStartDate: z.string().optional(),
   warrantyEndDate: z.string().optional(),
   operationalSchedule: z.nativeEnum(OperationalSchedule).default(OperationalSchedule.ALWAYS),
-  operationalHoursPerDay: z.coerce.number().min(0.1).max(24).optional(),
-  operationalDaysPerWeek: z.coerce.number().min(0.1).max(7).optional(),
+  operationalDays: z.preprocess(parseOperationalDays, z.array(z.number().int().min(0).max(6)).min(1)).optional(),
+  operationalStartTime: z.string().regex(TIME_REGEX, "Use HH:mm, e.g. 09:00").optional(),
+  operationalEndTime: z.string().regex(TIME_REGEX, "Use HH:mm, e.g. 18:00").optional(),
 });
 
-/** CUSTOM always needs both numbers; ALWAYS always clears them to null (not undefined, so an edit back to ALWAYS actually wipes any stale custom values). */
-function requireScheduleNumbers(v: { operationalSchedule: OperationalSchedule; operationalHoursPerDay?: number; operationalDaysPerWeek?: number }) {
-  return v.operationalSchedule !== "CUSTOM" || (v.operationalHoursPerDay != null && v.operationalDaysPerWeek != null);
+/** CUSTOM always needs a day selection + both times; ALWAYS always clears them to null (not undefined, so an edit back to ALWAYS actually wipes any stale custom values). */
+type ScheduleFields = { operationalSchedule: OperationalSchedule; operationalDays?: number[]; operationalStartTime?: string; operationalEndTime?: string };
+function requireScheduleWindow(v: ScheduleFields) {
+  return v.operationalSchedule !== "CUSTOM" || (!!v.operationalDays?.length && !!v.operationalStartTime && !!v.operationalEndTime);
 }
-function clearScheduleWhenNotCustom<T extends { operationalSchedule: OperationalSchedule; operationalHoursPerDay?: number; operationalDaysPerWeek?: number }>(v: T) {
+function clearScheduleWhenNotCustom<T extends ScheduleFields>(v: T) {
   return {
     ...v,
-    operationalHoursPerDay: v.operationalSchedule === "CUSTOM" ? v.operationalHoursPerDay! : null,
-    operationalDaysPerWeek: v.operationalSchedule === "CUSTOM" ? v.operationalDaysPerWeek! : null,
+    operationalDays: v.operationalSchedule === "CUSTOM" ? v.operationalDays! : [],
+    operationalStartTime: v.operationalSchedule === "CUSTOM" ? v.operationalStartTime! : null,
+    operationalEndTime: v.operationalSchedule === "CUSTOM" ? v.operationalEndTime! : null,
   };
 }
-const SCHEDULE_REFINE_OPTS = { message: "Set hours per day and days per week for a custom operational schedule", path: ["operationalHoursPerDay"] };
+const SCHEDULE_REFINE_OPTS = { message: "Set the operational days and start/end time for a custom schedule", path: ["operationalStartTime"] };
 
-const createSchema = baseAssetSchema.refine(requireScheduleNumbers, SCHEDULE_REFINE_OPTS).transform(clearScheduleWhenNotCustom);
+const createSchema = baseAssetSchema.refine(requireScheduleWindow, SCHEDULE_REFINE_OPTS).transform(clearScheduleWhenNotCustom);
 
 async function createMaintenanceAssetRecord(data: z.infer<typeof createSchema>, createdById: string) {
   const asset = await prisma.$transaction(async (tx) => {
@@ -170,8 +208,9 @@ async function createMaintenanceAssetRecord(data: z.infer<typeof createSchema>, 
         warrantyStartDate: parseFlexibleDate(data.warrantyStartDate),
         warrantyEndDate: parseFlexibleDate(data.warrantyEndDate),
         operationalSchedule: data.operationalSchedule,
-        operationalHoursPerDay: data.operationalHoursPerDay,
-        operationalDaysPerWeek: data.operationalDaysPerWeek,
+        operationalDays: data.operationalDays,
+        operationalStartTime: data.operationalStartTime,
+        operationalEndTime: data.operationalEndTime,
         statusSince: new Date(),
         createdById,
       },
@@ -228,8 +267,9 @@ router.post("/bulk-import", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGE
       warrantyStartDate: records[i].warrantyStartDate || undefined,
       warrantyEndDate: records[i].warrantyEndDate || undefined,
       operationalSchedule: records[i].operationalSchedule || undefined,
-      operationalHoursPerDay: records[i].operationalHoursPerDay || undefined,
-      operationalDaysPerWeek: records[i].operationalDaysPerWeek || undefined,
+      operationalDays: records[i].operationalDays || undefined,
+      operationalStartTime: records[i].operationalStartTime || undefined,
+      operationalEndTime: records[i].operationalEndTime || undefined,
     });
     if (!parsed.success) {
       errors.push({ row: rowNumber, message: parsed.error.issues.map((iss) => `${iss.path.join(".")}: ${iss.message}`).join("; ") });
@@ -247,18 +287,14 @@ router.post("/bulk-import", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGE
 });
 
 // Partial - most PATCH calls don't touch the schedule at all, so only
-// validate/clear operationalHoursPerDay/operationalDaysPerWeek when the
-// request actually sent operationalSchedule; otherwise leave them alone
+// validate/clear operationalDays/operationalStartTime/operationalEndTime when
+// the request actually sent operationalSchedule; otherwise leave them alone
 // (undefined = Prisma skips the column, keeping whatever was already there).
 const updateSchema = baseAssetSchema
   .partial()
   .extend({ status: z.nativeEnum(AssetStatus).optional() })
-  .refine((v) => v.operationalSchedule === undefined || v.operationalSchedule !== "CUSTOM" || (v.operationalHoursPerDay != null && v.operationalDaysPerWeek != null), SCHEDULE_REFINE_OPTS)
-  .transform((v) =>
-    v.operationalSchedule === undefined
-      ? v
-      : { ...v, operationalHoursPerDay: v.operationalSchedule === "CUSTOM" ? v.operationalHoursPerDay! : null, operationalDaysPerWeek: v.operationalSchedule === "CUSTOM" ? v.operationalDaysPerWeek! : null }
-  );
+  .refine((v) => v.operationalSchedule === undefined || requireScheduleWindow(v as ScheduleFields), SCHEDULE_REFINE_OPTS)
+  .transform((v) => (v.operationalSchedule === undefined ? v : { ...v, ...clearScheduleWhenNotCustom(v as ScheduleFields) }));
 router.patch("/:id", requireRole(Role.ADMIN, Role.PRODUCTION, Role.MANAGER), async (req, res) => {
   const data = updateSchema.parse(req.body);
   const before = await prisma.maintenanceAsset.findUniqueOrThrow({ where: { id: req.params.id } });

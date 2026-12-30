@@ -1,7 +1,7 @@
 import { HelpdeskStatus, Prisma, Priority, TicketStatus, Workstream } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import type { DateRange } from "../../lib/date-range";
-import { scheduleRatio, scheduleLabel } from "../../lib/operational-hours";
+import { operationalMsInRange, scheduleLabel } from "../../lib/operational-hours";
 
 /**
  * Reports are computed live at request time. Breach/overdue is derived from
@@ -349,10 +349,16 @@ export async function buildMaintenanceAnalytics(range: DateRange | undefined, no
   const [plants, departments, machines] = await Promise.all([prisma.plant.findMany(), prisma.department.findMany(), prisma.maintenanceAsset.findMany()]);
   const plantName = new Map(plants.map((p) => [p.id, p.name]));
   const deptName = new Map(departments.map((d) => [d.id, d.name]));
-  // 1 for a 24x7 asset (the default - no-op), less for a custom schedule.
-  // A ticket with no linked machine falls back to 1 (treated as always-on),
-  // same as every asset's behavior before this feature existed.
-  const machineRatio = new Map(machines.map((m) => [m.id, scheduleRatio(m)]));
+  const machineById = new Map(machines.map((m) => [m.id, m]));
+  // Downtime only counts the slice of [start, end) that falls inside the
+  // machine's own operational schedule (24x7 is a no-op). A ticket with no
+  // linked machine, or whose machine 404s, counts the whole interval - same
+  // as every asset's behavior before this feature existed.
+  function downtimeMsFor(assetId: string | null, start: Date, end: Date): number {
+    const asset = assetId ? machineById.get(assetId) : undefined;
+    if (!asset) return Math.max(0, end.getTime() - start.getTime());
+    return operationalMsInRange(asset, start, end);
+  }
 
   // Time-in-status: for each ticket, walk its history and accumulate the gap
   // between consecutive entries under the status it was leaving.
@@ -393,21 +399,17 @@ export async function buildMaintenanceAnalytics(range: DateRange | undefined, no
     const monthBucket = monthlyStats.get(monthKey) ?? { ticketCount: 0, downtimeMs: 0 };
     monthBucket.ticketCount += 1;
 
-    // Downtime only counts the hours the machine was actually needed to run -
-    // scale by its own operational-schedule ratio (1 for 24x7/unlinked).
-    const ratio = t.maintenanceAssetId ? machineRatio.get(t.maintenanceAssetId) ?? 1 : 1;
-
     if (t.closedAt) {
       const resolutionMs = t.closedAt.getTime() - t.createdAt.getTime();
       totalResolutionMs += resolutionMs;
       resolvedCount++;
       if (t.machineStatus === "STOPPED") {
-        const scaledDowntimeMs = resolutionMs * ratio;
-        totalDowntimeMs += scaledDowntimeMs;
+        const downtimeMs = downtimeMsFor(t.maintenanceAssetId, t.createdAt, t.closedAt);
+        totalDowntimeMs += downtimeMs;
         downtimeCount++;
-        stoppedResolutionMs += scaledDowntimeMs;
+        stoppedResolutionMs += downtimeMs;
         stoppedResolutionCount++;
-        monthBucket.downtimeMs += scaledDowntimeMs;
+        monthBucket.downtimeMs += downtimeMs;
       } else {
         notStoppedResolutionMs += resolutionMs;
         notStoppedResolutionCount++;
@@ -426,7 +428,7 @@ export async function buildMaintenanceAnalytics(range: DateRange | undefined, no
       // and intentionally only count tickets that have actually closed).
       if (t.machineStatus === "STOPPED") {
         const downtimeEnd = t.closedAt ?? now;
-        stats.downtimeMs += Math.max(0, downtimeEnd.getTime() - t.createdAt.getTime()) * ratio;
+        stats.downtimeMs += downtimeMsFor(t.maintenanceAssetId, t.createdAt, downtimeEnd);
       }
       machineStats.set(t.maintenanceAssetId, stats);
     }
@@ -445,7 +447,7 @@ export async function buildMaintenanceAnalytics(range: DateRange | undefined, no
     // This machine's own operational hours within the window - windowHours
     // for a 24x7 asset, less for a custom schedule. MTBF/uptime are measured
     // against this, not the full calendar window.
-    const operationalHours = Math.round(windowHours * (machineRatio.get(m.id) ?? 1) * 10) / 10;
+    const operationalHours = Math.round((operationalMsInRange(m, windowStart, windowEnd) / 3_600_000) * 10) / 10;
     return {
       machineId: m.id,
       itemCode: m.itemCode,

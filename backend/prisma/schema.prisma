@@ -623,32 +623,35 @@ model HelpdeskStatusHistory {
 // ---------------------------------------------------------------------------
 
 model MaintenanceAsset {
-  id                     String              @id @default(cuid())
-  itemCode               String              @unique
-  name                   String
-  category               String
-  model                  String?
-  manufacturer           String?
-  plantLocation          String?
-  specifications         String?
-  purchaseDate           DateTime?
-  warrantyStartDate      DateTime?
-  warrantyEndDate        DateTime?
-  status                 AssetStatus         @default(ACTIVE)
-  statusSince            DateTime?
-  expiryAlertedAt        DateTime?
-  downtimeAlertedAt      DateTime?
-  powerCapacity          String?
-  qrCodeUrl              String?
+  id                   String              @id @default(cuid())
+  itemCode             String              @unique
+  name                 String
+  category             String
+  model                String?
+  manufacturer         String?
+  plantLocation        String?
+  specifications       String?
+  purchaseDate         DateTime?
+  warrantyStartDate    DateTime?
+  warrantyEndDate      DateTime?
+  status               AssetStatus         @default(ACTIVE)
+  statusSince          DateTime?
+  expiryAlertedAt      DateTime?
+  downtimeAlertedAt    DateTime?
+  powerCapacity        String?
+  qrCodeUrl            String?
   // How much this machine is actually required to run - feeds MTBF/downtime/
   // availability in reports.service.ts. ALWAYS (24x7) is the default so every
   // existing asset's figures are unchanged until an Admin opts one into CUSTOM.
-  operationalSchedule    OperationalSchedule @default(ALWAYS)
-  operationalHoursPerDay Float?
-  operationalDaysPerWeek Float?
-  createdById            String
-  createdAt              DateTime            @default(now())
-  updatedAt              DateTime            @updatedAt
+  // operationalDays: 0=Sun..6=Sat (IST wall-clock). Start/end are "HH:mm" IST;
+  // end <= start means the shift wraps past midnight (e.g. a night shift).
+  operationalSchedule  OperationalSchedule @default(ALWAYS)
+  operationalDays      Int[]               @default([])
+  operationalStartTime String?
+  operationalEndTime   String?
+  createdById          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 
   photos   MaintenanceAssetPhoto[]
   invoices MaintenanceAssetInvoice[]

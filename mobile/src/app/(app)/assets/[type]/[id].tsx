@@ -16,6 +16,8 @@ import { formatIST } from "@/lib/formatIST";
 import { API_BASE_URL } from "@/lib/env";
 import type { AssetStatus, AssetType, ITAsset, MaintenanceAsset } from "@/lib/types";
 
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 const STATUS_COLORS: Record<AssetStatus, { bg: string; text: string }> = {
   ACTIVE: { bg: "#F0FDF4", text: "#15803D" },
   DOWN: { bg: "#FEF2F2", text: "#B91C1C" },
@@ -124,7 +126,14 @@ export default function AssetDetailScreen() {
               <Field label="Power capacity" value={m.powerCapacity} />
               <Field
                 label="Operational schedule"
-                value={m.operationalSchedule === "CUSTOM" && m.operationalHoursPerDay != null && m.operationalDaysPerWeek != null ? `${m.operationalHoursPerDay}h/day × ${m.operationalDaysPerWeek}d/week` : "24 × 7"}
+                value={
+                  m.operationalSchedule === "CUSTOM" && m.operationalStartTime && m.operationalEndTime && m.operationalDays.length > 0
+                    ? `${m.operationalStartTime}-${m.operationalEndTime} (${[...m.operationalDays]
+                        .sort((a, b) => a - b)
+                        .map((d) => DAY_LABELS[d])
+                        .join(", ")})`
+                    : "24 × 7"
+                }
               />
               <Field label="Warranty end" value={m.warrantyEndDate ? formatIST(m.warrantyEndDate, "dd MMM yyyy") : null} />
             </>

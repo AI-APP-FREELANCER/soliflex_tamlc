@@ -29,8 +29,9 @@ export function CreateMaintenanceAssetModal({ onClose }: { onClose: () => void }
     warrantyStartDate: "",
     warrantyEndDate: "",
     operationalSchedule: "ALWAYS" as OperationalSchedule,
-    operationalHoursPerDay: "",
-    operationalDaysPerWeek: "",
+    operationalDays: [] as number[],
+    operationalStartTime: "09:00",
+    operationalEndTime: "18:00",
   });
   const [photos, setPhotos] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -109,11 +110,13 @@ export function CreateMaintenanceAssetModal({ onClose }: { onClose: () => void }
 
         <OperationalScheduleField
           schedule={form.operationalSchedule}
-          hoursPerDay={form.operationalHoursPerDay}
-          daysPerWeek={form.operationalDaysPerWeek}
+          days={form.operationalDays}
+          startTime={form.operationalStartTime}
+          endTime={form.operationalEndTime}
           onScheduleChange={(v) => set("operationalSchedule", v)}
-          onHoursChange={(v) => set("operationalHoursPerDay", v)}
-          onDaysChange={(v) => set("operationalDaysPerWeek", v)}
+          onDaysChange={(v) => set("operationalDays", v)}
+          onStartTimeChange={(v) => set("operationalStartTime", v)}
+          onEndTimeChange={(v) => set("operationalEndTime", v)}
         />
 
         <div>
@@ -158,11 +161,12 @@ export function CreateMaintenanceAssetModal({ onClose }: { onClose: () => void }
               purchaseDate: form.purchaseDate || undefined,
               warrantyStartDate: form.warrantyStartDate || undefined,
               warrantyEndDate: form.warrantyEndDate || undefined,
-              operationalHoursPerDay: form.operationalSchedule === "CUSTOM" ? Number(form.operationalHoursPerDay) : undefined,
-              operationalDaysPerWeek: form.operationalSchedule === "CUSTOM" ? Number(form.operationalDaysPerWeek) : undefined,
+              operationalDays: form.operationalSchedule === "CUSTOM" ? form.operationalDays : undefined,
+              operationalStartTime: form.operationalSchedule === "CUSTOM" ? form.operationalStartTime : undefined,
+              operationalEndTime: form.operationalSchedule === "CUSTOM" ? form.operationalEndTime : undefined,
             })
           }
-          disabled={!form.name || (form.operationalSchedule === "CUSTOM" && (!form.operationalHoursPerDay || !form.operationalDaysPerWeek)) || mutation.isPending}
+          disabled={!form.name || (form.operationalSchedule === "CUSTOM" && (form.operationalDays.length === 0 || !form.operationalStartTime || !form.operationalEndTime)) || mutation.isPending}
           className="w-full rounded-lg bg-soliflex-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-soliflex-orange-600 disabled:opacity-50"
         >
           Onboard asset

@@ -367,8 +367,9 @@ export interface MaintenanceAsset {
   createdAt: string;
   updatedAt: string;
   operationalSchedule: "ALWAYS" | "CUSTOM";
-  operationalHoursPerDay: number | null;
-  operationalDaysPerWeek: number | null;
+  operationalDays: number[];
+  operationalStartTime: string | null;
+  operationalEndTime: string | null;
 }
 
 export interface ITAsset {

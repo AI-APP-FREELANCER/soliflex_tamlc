@@ -41,8 +41,9 @@ export interface CreateMaintenanceAssetInput {
   warrantyStartDate?: string;
   warrantyEndDate?: string;
   operationalSchedule?: OperationalSchedule;
-  operationalHoursPerDay?: number;
-  operationalDaysPerWeek?: number;
+  operationalDays?: number[];
+  operationalStartTime?: string;
+  operationalEndTime?: string;
 }
 
 export async function createMaintenanceAsset(input: CreateMaintenanceAssetInput): Promise<MaintenanceAsset> {

@@ -28,8 +28,9 @@ export function EditMaintenanceAssetModal({ asset, onClose }: { asset: Maintenan
     warrantyStartDate: toDateInput(asset.warrantyStartDate),
     warrantyEndDate: toDateInput(asset.warrantyEndDate),
     operationalSchedule: asset.operationalSchedule,
-    operationalHoursPerDay: asset.operationalHoursPerDay != null ? String(asset.operationalHoursPerDay) : "",
-    operationalDaysPerWeek: asset.operationalDaysPerWeek != null ? String(asset.operationalDaysPerWeek) : "",
+    operationalDays: asset.operationalDays,
+    operationalStartTime: asset.operationalStartTime ?? "09:00",
+    operationalEndTime: asset.operationalEndTime ?? "18:00",
   });
   const queryClient = useQueryClient();
 
@@ -45,8 +46,9 @@ export function EditMaintenanceAssetModal({ asset, onClose }: { asset: Maintenan
         purchaseDate: form.purchaseDate || undefined,
         warrantyStartDate: form.warrantyStartDate || undefined,
         warrantyEndDate: form.warrantyEndDate || undefined,
-        operationalHoursPerDay: form.operationalSchedule === "CUSTOM" ? Number(form.operationalHoursPerDay) : undefined,
-        operationalDaysPerWeek: form.operationalSchedule === "CUSTOM" ? Number(form.operationalDaysPerWeek) : undefined,
+        operationalDays: form.operationalSchedule === "CUSTOM" ? form.operationalDays : undefined,
+        operationalStartTime: form.operationalSchedule === "CUSTOM" ? form.operationalStartTime : undefined,
+        operationalEndTime: form.operationalSchedule === "CUSTOM" ? form.operationalEndTime : undefined,
       }),
     onSuccess: () => {
       toast.success("Asset updated");
@@ -97,15 +99,17 @@ export function EditMaintenanceAssetModal({ asset, onClose }: { asset: Maintenan
         </div>
         <OperationalScheduleField
           schedule={form.operationalSchedule}
-          hoursPerDay={form.operationalHoursPerDay}
-          daysPerWeek={form.operationalDaysPerWeek}
+          days={form.operationalDays}
+          startTime={form.operationalStartTime}
+          endTime={form.operationalEndTime}
           onScheduleChange={(v) => set("operationalSchedule", v)}
-          onHoursChange={(v) => set("operationalHoursPerDay", v)}
-          onDaysChange={(v) => set("operationalDaysPerWeek", v)}
+          onDaysChange={(v) => set("operationalDays", v)}
+          onStartTimeChange={(v) => set("operationalStartTime", v)}
+          onEndTimeChange={(v) => set("operationalEndTime", v)}
         />
         <button
           onClick={() => mutation.mutate()}
-          disabled={!form.name || (form.operationalSchedule === "CUSTOM" && (!form.operationalHoursPerDay || !form.operationalDaysPerWeek)) || mutation.isPending}
+          disabled={!form.name || (form.operationalSchedule === "CUSTOM" && (form.operationalDays.length === 0 || !form.operationalStartTime || !form.operationalEndTime)) || mutation.isPending}
           className="w-full rounded-lg bg-soliflex-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-soliflex-orange-600 disabled:opacity-50"
         >
           Save changes

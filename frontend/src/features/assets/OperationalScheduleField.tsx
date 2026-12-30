@@ -1,16 +1,23 @@
 import type { OperationalSchedule } from "../../lib/types";
+import { DAY_LABELS } from "../../lib/operationalSchedule";
 
 interface Props {
   schedule: OperationalSchedule;
-  hoursPerDay: string;
-  daysPerWeek: string;
+  days: number[];
+  startTime: string;
+  endTime: string;
   onScheduleChange: (value: OperationalSchedule) => void;
-  onHoursChange: (value: string) => void;
-  onDaysChange: (value: string) => void;
+  onDaysChange: (value: number[]) => void;
+  onStartTimeChange: (value: string) => void;
+  onEndTimeChange: (value: string) => void;
 }
 
-/** How many hours this machine is actually required to run - feeds MTBF/downtime/availability in Reports. */
-export function OperationalScheduleField({ schedule, hoursPerDay, daysPerWeek, onScheduleChange, onHoursChange, onDaysChange }: Props) {
+/** When this machine is actually required to run - feeds MTBF/downtime/availability in Reports (downtime outside this window doesn't count). */
+export function OperationalScheduleField({ schedule, days, startTime, endTime, onScheduleChange, onDaysChange, onStartTimeChange, onEndTimeChange }: Props) {
+  function toggleDay(day: number) {
+    onDaysChange(days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b));
+  }
+
   return (
     <div>
       <label className="mb-1 block text-xs text-soliflex-gray-500">Operational schedule</label>
@@ -35,32 +42,34 @@ export function OperationalScheduleField({ schedule, hoursPerDay, daysPerWeek, o
         </button>
       </div>
       {schedule === "CUSTOM" && (
-        <div className="mt-2 grid grid-cols-2 gap-3">
-          <div>
-            <input
-              type="number"
-              min={0.1}
-              max={24}
-              step={0.5}
-              placeholder="Hours per day"
-              value={hoursPerDay}
-              onChange={(e) => onHoursChange(e.target.value)}
-              className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
-            />
+        <div className="mt-2 space-y-2">
+          <div className="flex flex-wrap gap-1">
+            {DAY_LABELS.map((label, idx) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => toggleDay(idx)}
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                  days.includes(idx) ? "border-soliflex-orange-500 bg-soliflex-orange-50 text-soliflex-orange-700" : "border-soliflex-gray-200 text-soliflex-gray-600"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div>
-            <input
-              type="number"
-              min={0.1}
-              max={7}
-              step={0.5}
-              placeholder="Days per week"
-              value={daysPerWeek}
-              onChange={(e) => onDaysChange(e.target.value)}
-              className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs text-soliflex-gray-500">Start time</label>
+              <input type="time" value={startTime} onChange={(e) => onStartTimeChange(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-soliflex-gray-500">End time</label>
+              <input type="time" value={endTime} onChange={(e) => onEndTimeChange(e.target.value)} className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm" />
+            </div>
           </div>
-          <p className="col-span-2 text-xs text-soliflex-gray-400">Used to calculate MTBF and availability against the hours this machine is actually needed, not a full 24×7 week.</p>
+          <p className="text-xs text-soliflex-gray-400">
+            Downtime outside these days/hours won't count toward MTBF or availability. An end time before the start time means the shift runs past midnight.
+          </p>
         </div>
       )}
     </div>

@@ -337,8 +337,9 @@ export interface MaintenanceAsset {
   invoices: MaintenanceAssetInvoice[];
   createdAt: string;
   operationalSchedule: OperationalSchedule;
-  operationalHoursPerDay: number | null;
-  operationalDaysPerWeek: number | null;
+  operationalDays: number[];
+  operationalStartTime: string | null;
+  operationalEndTime: string | null;
 }
 
 export interface ITAssetInvoice {

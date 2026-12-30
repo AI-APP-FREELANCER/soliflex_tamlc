@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Modal } from "@/components/Modal";
 import { TextField } from "@/components/TextField";
 import { CategoryField } from "@/components/CategoryField";
 import { SelectField } from "@/components/SelectField";
 import { DateField } from "@/components/DateField";
+import { TimeField } from "@/components/TimeField";
 import { Button } from "@/components/Button";
 import { useAssetCategories, useAssetMutations } from "@/features/assets/hooks";
 import { fetchPlants } from "@/api/plants";
 
 const DEFAULT_SUGGESTIONS = ["PRODUCTION_MACHINE", "PLANT_EQUIPMENT", "PERIPHERAL_ATTACHMENT", "PHYSICAL_TOOL"];
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 interface CreateMaintenanceAssetModalProps {
   visible: boolean;
@@ -35,8 +37,13 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
   const [warrantyStartDate, setWarrantyStartDate] = useState<Date | undefined>();
   const [warrantyEndDate, setWarrantyEndDate] = useState<Date | undefined>();
   const [operationalSchedule, setOperationalSchedule] = useState<"ALWAYS" | "CUSTOM">("ALWAYS");
-  const [operationalHoursPerDay, setOperationalHoursPerDay] = useState("");
-  const [operationalDaysPerWeek, setOperationalDaysPerWeek] = useState("");
+  const [operationalDays, setOperationalDays] = useState<number[]>([]);
+  const [operationalStartTime, setOperationalStartTime] = useState("09:00");
+  const [operationalEndTime, setOperationalEndTime] = useState("18:00");
+
+  function toggleDay(day: number) {
+    setOperationalDays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b)));
+  }
 
   function reset() {
     setName("");
@@ -50,8 +57,9 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
     setWarrantyStartDate(undefined);
     setWarrantyEndDate(undefined);
     setOperationalSchedule("ALWAYS");
-    setOperationalHoursPerDay("");
-    setOperationalDaysPerWeek("");
+    setOperationalDays([]);
+    setOperationalStartTime("09:00");
+    setOperationalEndTime("18:00");
   }
 
   function handleSubmit() {
@@ -68,8 +76,9 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
         warrantyStartDate: warrantyStartDate?.toISOString(),
         warrantyEndDate: warrantyEndDate?.toISOString(),
         operationalSchedule,
-        operationalHoursPerDay: operationalSchedule === "CUSTOM" ? Number(operationalHoursPerDay) : undefined,
-        operationalDaysPerWeek: operationalSchedule === "CUSTOM" ? Number(operationalDaysPerWeek) : undefined,
+        operationalDays: operationalSchedule === "CUSTOM" ? operationalDays : undefined,
+        operationalStartTime: operationalSchedule === "CUSTOM" ? operationalStartTime : undefined,
+        operationalEndTime: operationalSchedule === "CUSTOM" ? operationalEndTime : undefined,
       },
       {
         onSuccess: (asset) => {
@@ -112,19 +121,33 @@ export function CreateMaintenanceAssetModal({ visible, onClose, onCreated }: Cre
           onChange={setOperationalSchedule}
         />
         {operationalSchedule === "CUSTOM" && (
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <TextField placeholder="Hours per day" value={operationalHoursPerDay} onChangeText={setOperationalHoursPerDay} keyboardType="decimal-pad" />
+          <View className="gap-3">
+            <View className="flex-row flex-wrap gap-1">
+              {DAY_LABELS.map((label, idx) => (
+                <Pressable
+                  key={label}
+                  onPress={() => toggleDay(idx)}
+                  className={`rounded-lg border px-2.5 py-1.5 ${operationalDays.includes(idx) ? "border-soliflex-orange-500 bg-soliflex-orange-50" : "border-soliflex-gray-200"}`}
+                >
+                  <Text className={`text-xs font-medium ${operationalDays.includes(idx) ? "text-soliflex-orange-700" : "text-soliflex-gray-600"}`}>{label}</Text>
+                </Pressable>
+              ))}
             </View>
-            <View className="flex-1">
-              <TextField placeholder="Days per week" value={operationalDaysPerWeek} onChangeText={setOperationalDaysPerWeek} keyboardType="decimal-pad" />
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <TimeField label="Start time" value={operationalStartTime} onChange={setOperationalStartTime} />
+              </View>
+              <View className="flex-1">
+                <TimeField label="End time" value={operationalEndTime} onChange={setOperationalEndTime} />
+              </View>
             </View>
+            <Text className="text-xs text-soliflex-gray-400">Downtime outside these days/hours won&apos;t count toward MTBF or availability.</Text>
           </View>
         )}
         <Button
           title="Create"
           onPress={handleSubmit}
-          disabled={!name.trim() || (operationalSchedule === "CUSTOM" && (!operationalHoursPerDay || !operationalDaysPerWeek))}
+          disabled={!name.trim() || (operationalSchedule === "CUSTOM" && operationalDays.length === 0)}
           loading={createMaintenance.isPending}
         />
       </View>
