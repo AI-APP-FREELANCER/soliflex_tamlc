@@ -382,6 +382,7 @@ export default function ITTicketDetailPage() {
           confirmLabel="Start work"
           pending={mutations.startProgress.isPending}
           onClose={() => setShowStartProgress(false)}
+          noteOptional
           onSubmit={(note) =>
             handleAction(async () => {
               await mutations.startProgress.mutateAsync({ id, note });

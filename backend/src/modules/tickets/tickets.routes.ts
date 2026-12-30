@@ -91,13 +91,17 @@ router.post("/", async (req, res) => {
 
 // Every workflow transition below requires a fresh Actions note (10-1000 chars,
 // enforced again server-side in tickets.service.ts's assertActionNote) describing
-// what happened - not just a reused/empty comment.
+// what happened - not just a reused/empty comment. Assigning (and self-assigning)
+// an IT ticket, and starting work on one, are the two exceptions - the note there
+// is optional (still capped, see optionalActionNote below and assertActionNote's
+// per-workstream handling in tickets.service.ts's startProgress).
 const actionNote = z.string().min(10).max(1000);
+const optionalActionNote = z.string().max(1000).optional().default("");
 
 const assignSchema = z.object({
   assignedToId: z.string(),
   priority: selectablePriority,
-  note: actionNote,
+  note: optionalActionNote,
   targetCompletionDate: z.string().optional(),
   effortEstimateHours: z.number().min(0).optional(),
 });
@@ -199,7 +203,9 @@ router.post("/:id/reject-verification", requireRole(Role.MANAGER, Role.ADMIN, Ro
 
 // -------------------------------------------------------------- shared ---
 
-const startProgressSchema = z.object({ note: actionNote });
+// Shared between IT and Maintenance - note stays mandatory for Maintenance,
+// but is optional for IT (see tickets.service.ts's startProgress).
+const startProgressSchema = z.object({ note: optionalActionNote });
 router.post("/:id/start-progress", async (req, res) => {
   const data = startProgressSchema.parse(req.body);
   res.json(await tickets.startProgress(actorFromReq(req), req.params.id, data.note));

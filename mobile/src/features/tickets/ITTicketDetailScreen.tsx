@@ -172,6 +172,7 @@ export default function ITTicketDetailScreen({ id }: { id: string }) {
         confirmLabel="Start work"
         pending={mutations.startProgress.isPending}
         onClose={() => setStartProgressOpen(false)}
+        noteOptional
         onSubmit={(note) => mutations.startProgress.mutate({ id: ticket.id, note }, { onSuccess: () => setStartProgressOpen(false) })}
       />
       <ActionNoteModal

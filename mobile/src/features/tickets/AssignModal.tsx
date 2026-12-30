@@ -74,7 +74,8 @@ export function AssignModal({ visible, ticket, onClose }: AssignModalProps) {
     );
   }
 
-  const noteOk = isEdit || (note.trim().length >= 10 && note.trim().length <= 1000);
+  // Actions note is optional at the assignment stage - just capped, not required.
+  const noteOk = isEdit || note.trim().length <= 1000;
   const canSubmit = isEdit ? true : !!assignedToId && noteOk;
   const pending = assign.isPending || updateAssignment.isPending;
 
@@ -90,8 +91,8 @@ export function AssignModal({ visible, ticket, onClose }: AssignModalProps) {
         {!isEdit && <SelectField label="Priority" value={priority} options={PRIORITY_OPTIONS} onChange={setPriority} />}
         {!isEdit && (
           <TextField
-            label="Actions note (required)"
-            placeholder="Describe this assignment (10-1000 characters)"
+            label="Actions note (optional)"
+            placeholder="Describe this assignment (optional, up to 1000 characters)"
             value={note}
             onChangeText={setNote}
             multiline

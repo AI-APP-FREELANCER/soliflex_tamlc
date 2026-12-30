@@ -8,6 +8,8 @@ const MAX = 1000;
  * Every workflow transition requires a fresh Actions note (10-1000 chars,
  * re-enforced server-side) - this is the shared collector for transitions
  * that don't otherwise have a modal of their own (Start work, Resume, etc.).
+ * Pass `noteOptional` for the IT-only stages where it isn't required (still
+ * capped at MAX, just no minimum).
  */
 export function ActionNoteModal({
   title,
@@ -17,6 +19,7 @@ export function ActionNoteModal({
   onClose,
   pending,
   tone = "primary",
+  noteOptional = false,
 }: {
   title: string;
   description?: string;
@@ -25,22 +28,23 @@ export function ActionNoteModal({
   onClose: () => void;
   pending?: boolean;
   tone?: "primary" | "danger";
+  noteOptional?: boolean;
 }) {
   const [note, setNote] = useState("");
   const trimmed = note.trim();
-  const ok = trimmed.length >= MIN && trimmed.length <= MAX;
+  const ok = noteOptional ? trimmed.length <= MAX : trimmed.length >= MIN && trimmed.length <= MAX;
 
   return (
     <Modal title={title} onClose={onClose}>
       <div className="space-y-4">
         {description && <p className="text-sm text-soliflex-gray-600">{description}</p>}
         <div>
-          <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Actions note (required)</label>
+          <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Actions note {noteOptional ? "(optional)" : "(required)"}</label>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={3}
-            placeholder={`Describe this update (${MIN}-${MAX} characters)`}
+            placeholder={noteOptional ? `Describe this update (optional, up to ${MAX} characters)` : `Describe this update (${MIN}-${MAX} characters)`}
             className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
           />
           <p className="mt-1 text-xs text-soliflex-gray-400">{trimmed.length}/{MAX}</p>

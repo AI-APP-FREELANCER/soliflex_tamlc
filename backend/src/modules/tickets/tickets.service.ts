@@ -112,6 +112,14 @@ function assertActionNote(note: string | undefined): asserts note is string {
   }
 }
 
+/** Like assertActionNote, but the note itself is optional - assigning (or self-assigning) and starting work on an IT ticket don't require one, just cap its length. */
+function assertOptionalActionNote(note: string | undefined): asserts note is string {
+  const trimmed = (note ?? "").trim();
+  if (trimmed.length > ACTION_NOTE_MAX) {
+    throw new ApiError(400, `Actions note must be ${ACTION_NOTE_MAX} characters or fewer`);
+  }
+}
+
 /** On hold only applies to the legacy IT boolean-overlay flow; maintenance uses the ON_HOLD status directly. */
 function assertNotOnHold(ticket: { onHold: boolean }) {
   if (ticket.onHold) {
@@ -335,7 +343,10 @@ export async function assignTicket(
 ) {
   const ticket = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId } });
   assertAction(ticket, actor, "ASSIGN");
-  assertActionNote(note);
+  // ASSIGN is IT-workstream only (see assertAction/IT_ONLY above) - the Actions
+  // note is optional here, matching the business decision for IT assignment.
+  assertOptionalActionNote(note);
+  const trimmedNote = note.trim();
 
   const assignee = await prisma.user.findUniqueOrThrow({ where: { id: assignedToId } });
   assertValidAssignee(assignee, ticket);
@@ -353,7 +364,9 @@ export async function assignTicket(
         status: TicketStatus.ASSIGNED,
       },
     });
-    await tx.ticketComment.create({ data: { ticketId, authorId: actor.id, body: note } });
+    if (trimmedNote) {
+      await tx.ticketComment.create({ data: { ticketId, authorId: actor.id, body: trimmedNote } });
+    }
     await tx.ticketStatusHistory.create({
       data: { ticketId, fromStatus: ticket.status, toStatus: TicketStatus.ASSIGNED, changedById: actor.id, comment: `Assigned to ${assignee.name}` },
     });
@@ -439,13 +452,23 @@ export async function startProgress(actor: Actor, ticketId: string, note: string
   const ticket = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId } });
   assertAction(ticket, actor, "START_PROGRESS");
   assertNotOnHold(ticket);
-  assertActionNote(note);
+  // Shared between workstreams - note stays mandatory for Maintenance, but is
+  // optional for IT (business decision: assignment and start-work are the two
+  // IT stages that don't require one).
+  if (ticket.workstream === Workstream.IT) {
+    assertOptionalActionNote(note);
+  } else {
+    assertActionNote(note);
+  }
+  const trimmedNote = note.trim();
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.ticket.update({ where: { id: ticketId }, data: { status: TicketStatus.IN_PROGRESS } });
-    await tx.ticketComment.create({ data: { ticketId, authorId: actor.id, body: note } });
+    if (trimmedNote) {
+      await tx.ticketComment.create({ data: { ticketId, authorId: actor.id, body: trimmedNote } });
+    }
     await tx.ticketStatusHistory.create({
-      data: { ticketId, fromStatus: ticket.status, toStatus: TicketStatus.IN_PROGRESS, changedById: actor.id, comment: note },
+      data: { ticketId, fromStatus: ticket.status, toStatus: TicketStatus.IN_PROGRESS, changedById: actor.id, comment: trimmedNote || null },
     });
     if (ticket.managerId) {
       await notify(tx, ticket.managerId, NotificationType.STATUS_CHANGED, `${actor.name} started work on ${ticket.ticketNumber}`, `/tickets/${ticketId}`);

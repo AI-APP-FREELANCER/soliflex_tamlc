@@ -25,7 +25,8 @@ export function AssignModal({ ticket, onClose }: { ticket: Ticket; onClose: () =
 
   const { assign, updateAssignment } = useTicketMutations(ticket.id);
   const pending = isEdit ? updateAssignment.isPending : assign.isPending;
-  const noteOk = isEdit || (note.trim().length >= 10 && note.trim().length <= 1000);
+  // Actions note is optional at the assignment stage - just capped, not required.
+  const noteOk = isEdit || note.trim().length <= 1000;
 
   async function handleSubmit() {
     if (isEdit) {
@@ -89,12 +90,12 @@ export function AssignModal({ ticket, onClose }: { ticket: Ticket; onClose: () =
         )}
         {!isEdit && (
           <div>
-            <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Actions note (required)</label>
+            <label className="mb-1 block text-sm font-medium text-soliflex-gray-700">Actions note (optional)</label>
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              placeholder="Describe this assignment (10-1000 characters)"
+              placeholder="Describe this assignment (optional, up to 1000 characters)"
               className="w-full rounded-lg border border-soliflex-gray-200 px-3 py-2 text-sm"
             />
             <p className="mt-1 text-xs text-soliflex-gray-400">{note.trim().length}/1000</p>
